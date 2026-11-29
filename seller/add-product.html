@@ -16,7 +16,7 @@
   </div></header>
   <main class="section"><div class="container" style="max-width:520px">
     <h1 class="section-title">Add product</h1>
-    <p class="section-subtitle">Only approved sellers. Photos upload to Supabase Storage (max 5MB).</p>
+    <p class="section-subtitle">Only approved sellers. Photos max 5MB (JPEG/PNG/WebP).</p>
     <div id="auth-message" style="display:none"></div>
     <form id="form">
       <div class="form-group"><label class="form-label">Product name *</label><input class="form-input" name="name" required maxlength="120"></div>
@@ -49,7 +49,7 @@
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">Product photo (JPEG, PNG, WebP · max 5MB)</label>
+        <label class="form-label">Product photo (optional)</label>
         <input class="form-input" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
       </div>
       <button type="submit" class="btn btn-primary btn-block btn-lg">Publish product</button>
@@ -64,6 +64,33 @@
     if (!session) return;
     var client = window.smGetClient();
     var form = document.getElementById("form");
+
+    function baseRow(fd) {
+      var price = Number(fd.get("selling_price"));
+      var prep = Number(fd.get("prep_days") || 0);
+      var del = Number(fd.get("delivery_days") || 0);
+      return {
+        seller_id: session.user.id,
+        name: String(fd.get("name")).trim(),
+        description: String(fd.get("description")).trim(),
+        selling_price: price,
+        original_price: fd.get("original_price") ? Number(fd.get("original_price")) : null,
+        condition: fd.get("condition"),
+        collection_available: !!form.collection_available.checked,
+        delivery_available: !!form.delivery_available.checked,
+        location: fd.get("location"),
+        status: "active",
+        stock_qty: 1,
+        // new columns (after migration)
+        stock_status: fd.get("stock_status"),
+        prep_days: prep,
+        delivery_days: del,
+        // older schema compatibility
+        delivery_min_days: del,
+        delivery_max_days: del
+      };
+    }
+
     form.addEventListener("submit", async function (e) {
       e.preventDefault();
       var btn = form.querySelector('[type=submit]');
@@ -71,35 +98,39 @@
       btn.textContent = "Publishing…";
       try {
         var fd = new FormData(form);
-        var price = Number(fd.get("selling_price"));
-        if (!price || price < 1) throw new Error("Enter a valid selling price.");
+        if (!Number(fd.get("selling_price")) || Number(fd.get("selling_price")) < 1) {
+          throw new Error("Enter a valid selling price.");
+        }
 
-        var row = {
-          seller_id: session.user.id,
-          name: String(fd.get("name")).trim(),
-          description: String(fd.get("description")).trim(),
-          selling_price: price,
-          original_price: fd.get("original_price") ? Number(fd.get("original_price")) : null,
-          condition: fd.get("condition"),
-          stock_status: fd.get("stock_status"),
-          prep_days: Number(fd.get("prep_days") || 0),
-          delivery_days: Number(fd.get("delivery_days") || 0),
-          collection_available: !!form.collection_available.checked,
-          delivery_available: !!form.delivery_available.checked,
-          location: fd.get("location"),
-          status: "active",
-          stock_qty: 1
-        };
+        var row = baseRow(fd);
         var ins = await client.from("products").insert(row).select("id").single();
+
+        // If schema cache still missing new columns, retry with core fields only
+        if (ins.error && /column|schema cache/i.test(ins.error.message || "")) {
+          var core = {
+            seller_id: row.seller_id,
+            name: row.name,
+            description: row.description,
+            selling_price: row.selling_price,
+            original_price: row.original_price,
+            condition: row.condition,
+            collection_available: row.collection_available,
+            delivery_available: row.delivery_available,
+            location: row.location,
+            status: "active",
+            stock_qty: 1
+          };
+          ins = await client.from("products").insert(core).select("id").single();
+        }
         if (ins.error) throw ins.error;
         var productId = ins.data.id;
 
         var file = form.photo && form.photo.files && form.photo.files[0];
         if (file) {
           if (file.size > 5 * 1024 * 1024) throw new Error("Image must be 5MB or smaller.");
-          var ok = ["image/jpeg", "image/png", "image/webp"].indexOf(file.type) !== -1;
-          if (!ok) throw new Error("Use JPEG, PNG or WebP only.");
-          var ext = file.name.split(".").pop() || "jpg";
+          var okType = ["image/jpeg", "image/png", "image/webp"].indexOf(file.type) !== -1;
+          if (!okType) throw new Error("Use JPEG, PNG or WebP only.");
+          var ext = (file.name.split(".").pop() || "jpg").toLowerCase();
           var path = session.user.id + "/" + productId + "-" + Date.now() + "." + ext;
           var up = await client.storage.from("product-images").upload(path, file, {
             cacheControl: "3600",
@@ -115,7 +146,7 @@
               url: url,
               sort_order: 0
             });
-            if (imgIns.error) throw imgIns.error;
+            if (imgIns.error) console.warn(imgIns.error);
           }
         }
 
@@ -123,8 +154,11 @@
         setTimeout(function () { location.href = "products.html"; }, 800);
       } catch (err) {
         var m = (err && err.message) || "Could not save";
+        if (/delivery_days|prep_days|stock_status|schema cache/i.test(m)) {
+          m = "Database columns missing. In Supabase SQL Editor run the file supabase/fix-product-columns.sql then try again.";
+        }
         if (/bucket|not found|storage/i.test(m)) {
-          m = "Storage bucket missing. Create public bucket 'product-images' and run supabase/storage-products.sql";
+          m = "Create a public Storage bucket named product-images, then run supabase/storage-products.sql";
         }
         window.smShowMsg(m, true);
         btn.disabled = false;
