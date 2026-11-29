@@ -2,89 +2,143 @@
 <html lang="en-ZA">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#C41E3A">
   <title>Browse Marketplace | Student Marketplace</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/brand.css">
+  <link rel="stylesheet" href="css/shop.css?v=5">
   <style>
-    .filters-bar { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 1rem 0; position: sticky; top: 64px; z-index: 50; }
-    .filters-inner { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
-    .filter-select, .filter-input { padding: 0.5rem 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: white; font-size: 0.875rem; min-width: 120px; }
-    .results-count { font-size: 0.875rem; color: var(--color-text-secondary); margin-bottom: 1rem; }
-    .empty-results { text-align: center; padding: 3rem 1rem; color: var(--color-text-secondary); }
+    .mp-wrap { padding: 12px 16px 100px; max-width: 1100px; margin: 0 auto; }
+    .mp-filters {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
+      background: #fff; border: 1px solid var(--sm-line, #F0D0D6); border-radius: 12px; padding: 12px;
+    }
+    .mp-filters input, .mp-filters select {
+      flex: 1 1 120px; min-width: 110px; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid #E5E7EB; font-size: 14px;
+    }
+    .mp-filters button {
+      padding: 10px 14px; border-radius: 8px; border: 0; background: var(--color-primary, #C41E3A);
+      color: #fff; font-weight: 600; cursor: pointer;
+    }
+    .mp-filters .btn-clear { background: #F3F4F6; color: #374151; }
+    .mp-status { font-size: 13px; color: #6B7280; margin-bottom: 12px; }
+    .mp-status.error { color: #DC2626; }
+    .mp-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px;
+    }
+    @media (min-width: 640px) { .mp-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (min-width: 960px) { .mp-grid { grid-template-columns: repeat(4, 1fr); } }
   </style>
 </head>
-<body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a href="index.html" class="logo"><span class="logo-icon">SM</span><span>Student Marketplace</span></a>
-      <nav class="nav-desktop"><a href="index.html">Home</a><a href="marketplace.html" class="active">Browse</a><a href="how-it-works.html">How it works</a><a href="safety.html">Safety</a></nav>
-      <div class="header-actions">
-        <a href="sell.html" class="btn btn-primary btn-sm">Sell an item</a>
-        <a href="login.html" class="btn btn-ghost btn-sm">Log in</a>
-        <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<body class="has-bottom-nav">
+  <header class="sm-header">
+    <div class="sm-header-top">
+      <a href="index.html" class="sm-logo"><span class="sm-logo-mark">SM</span><span class="sm-logo-text">Marketplace</span></a>
+      <div class="sm-header-actions">
+        <a href="login.html" class="sm-icon-link" aria-label="Account">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" width="20" height="20"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+        </a>
       </div>
     </div>
-    <nav class="nav-mobile" id="mobile-nav">
-      <a href="index.html">Home</a><a href="marketplace.html" class="active">Browse</a><a href="sell.html">Sell an item</a><a href="safety.html">Safety</a><a href="login.html" class="btn btn-secondary">Log in</a>
-    </nav>
   </header>
-  <main>
-    <div class="filters-bar"><div class="container filters-inner">
-      <input type="search" id="search-input" class="filter-input" placeholder="Search products..." style="flex:1;min-width:160px;">
-      <select id="category-filter" class="filter-select"><option value="">All categories</option></select>
-      <select id="condition-filter" class="filter-select"><option value="">Any condition</option></select>
-      <select id="sort-select" class="filter-select"><option value="newest">Newest first</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option></select>
-      <input type="number" id="price-min" class="filter-input" placeholder="Min R" min="0" style="width:90px;">
-      <input type="number" id="price-max" class="filter-input" placeholder="Max R" min="0" style="width:90px;">
-    </div></div>
-    <section class="section"><div class="container">
-      <div class="demo-notice"><span>ℹ️</span><div><strong>Demo marketplace</strong> — Sample listings only. Filters work on this data. Real listings in Phase 2.</div></div>
-      <p class="results-count" id="results-count">Loading…</p>
-      <div class="product-grid" id="listings-grid"></div>
-      <div class="empty-results hidden" id="empty-state"><h3>No items found</h3><p>Try different keywords or filters.</p><button type="button" class="btn btn-outline mt-4" id="clear-filters">Clear filters</button></div>
-    </div></section>
-  </main>
-  <footer class="site-footer"><div class="container"><div class="footer-bottom"><p>© 2026 Student Marketplace. Phase 1 demo.</p></div></div></footer>
-  <script src="js/data.js"></script><script src="js/main.js"></script>
+
+  <div class="mp-wrap">
+    <div class="mp-filters" id="filters">
+      <input type="search" id="q" placeholder="Search products…">
+      <select id="condition">
+        <option value="">Any condition</option>
+        <option value="new">New</option>
+        <option value="used">Used</option>
+      </select>
+      <input type="number" id="min" placeholder="Min R" min="0">
+      <input type="number" id="max" placeholder="Max R" min="0">
+      <select id="sort">
+        <option value="newest">Newest</option>
+        <option value="price_asc">Price: low to high</option>
+        <option value="price_desc">Price: high to low</option>
+      </select>
+      <button type="button" id="btn-apply">Apply</button>
+      <button type="button" class="btn-clear" id="btn-clear">Clear</button>
+    </div>
+    <div class="mp-status" id="status">Loading products…</div>
+    <div class="mp-grid" id="grid"></div>
+  </div>
+
+  <nav class="sm-bottom" aria-label="Main">
+    <a href="index.html"><span>Home</span></a>
+    <a href="marketplace.html" class="is-active"><span>Browse</span></a>
+    <a href="sell.html" class="sell" aria-label="Sell"><span>+</span></a>
+    <a href="wishlist.html"><span>Cart</span></a>
+    <a href="login.html"><span>Account</span></a>
+  </nav>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js?v=5"></script>
+  <script src="js/products-api.js"></script>
   <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      const grid = document.getElementById("listings-grid");
-      const countEl = document.getElementById("results-count");
-      const emptyEl = document.getElementById("empty-state");
-      const searchInput = document.getElementById("search-input");
-      const catSelect = document.getElementById("category-filter");
-      const condSelect = document.getElementById("condition-filter");
-      const sortSelect = document.getElementById("sort-select");
-      const priceMin = document.getElementById("price-min");
-      const priceMax = document.getElementById("price-max");
-      CATEGORIES.forEach(c => { const o = document.createElement("option"); o.value = c.id; o.textContent = c.name; catSelect.appendChild(o); });
-      CONDITIONS.forEach(c => { const o = document.createElement("option"); o.value = c.id; o.textContent = c.label; condSelect.appendChild(o); });
-      const params = new URLSearchParams(location.search);
-      if (params.get("q")) searchInput.value = params.get("q");
-      if (params.get("category")) catSelect.value = params.get("category");
-      function applyFilters() {
-        let items = LISTINGS.filter(l => l.status === "active");
-        const q = (searchInput.value || "").trim().toLowerCase();
-        const cat = catSelect.value, cond = condSelect.value;
-        const min = parseFloat(priceMin.value) || 0, max = parseFloat(priceMax.value) || Infinity;
-        if (q) items = items.filter(l => l.title.toLowerCase().includes(q) || l.description.toLowerCase().includes(q));
-        if (cat) items = items.filter(l => l.category === cat);
-        if (cond) items = items.filter(l => l.condition === cond);
-        items = items.filter(l => l.price >= min && l.price <= max);
-        const sort = sortSelect.value;
-        if (sort === "newest") items.sort((a,b) => new Date(b.datePosted) - new Date(a.datePosted));
-        else if (sort === "price-asc") items.sort((a,b) => a.price - b.price);
-        else if (sort === "price-desc") items.sort((a,b) => b.price - a.price);
-        countEl.textContent = items.length + " item" + (items.length !== 1 ? "s" : "") + " found";
-        if (items.length === 0) { grid.innerHTML = ""; emptyEl.classList.remove("hidden"); }
-        else { emptyEl.classList.add("hidden"); grid.innerHTML = items.map(renderProductCard).join(""); }
+  (function () {
+    var status = document.getElementById("status");
+    var grid = document.getElementById("grid");
+
+    function card(p) {
+      var pct = SMProducts.discPct(p.price, p.originalPrice);
+      var img = (p.images && p.images[0]) || "";
+      return (
+        '<a class="sm-card" href="product.html?id=' + encodeURIComponent(p.id) + '" style="width:auto;flex:none">' +
+          '<div class="sm-card-media">' +
+            (pct ? '<span class="sm-disc">-' + pct + '%</span>' : '') +
+            (img ? '<img src="' + img + '" alt="" loading="lazy">' : '<div class="placeholder">No image</div>') +
+          '</div>' +
+          '<div class="sm-card-body">' +
+            '<div class="sm-card-title">' + String(p.title).replace(/</g, "&lt;") + '</div>' +
+            '<div><span class="sm-price">' + SMProducts.money(p.price) + '</span>' +
+            (pct ? '<span class="sm-price-old">' + SMProducts.money(p.originalPrice) + '</span>' : '') + '</div>' +
+            '<div class="sm-meta">' + (p.sellerName || "") + (p.campus ? " · " + p.campus : "") + '</div>' +
+          '</div></a>'
+      );
+    }
+
+    async function load() {
+      status.className = "mp-status";
+      status.textContent = "Loading products…";
+      grid.innerHTML = "";
+      var opts = {
+        search: document.getElementById("q").value,
+        condition: document.getElementById("condition").value,
+        minPrice: document.getElementById("min").value,
+        maxPrice: document.getElementById("max").value,
+        sort: document.getElementById("sort").value
+      };
+      var res = await SMProducts.fetchProducts(opts);
+      if (res.error) {
+        status.className = "mp-status error";
+        status.textContent = "Could not load products: " + res.error;
+        return;
       }
-      [searchInput, catSelect, condSelect, sortSelect, priceMin, priceMax].forEach(el => { el.addEventListener("input", applyFilters); el.addEventListener("change", applyFilters); });
-      document.getElementById("clear-filters").addEventListener("click", () => { searchInput.value = ""; catSelect.value = ""; condSelect.value = ""; sortSelect.value = "newest"; priceMin.value = ""; priceMax.value = ""; applyFilters(); });
-      applyFilters();
-    });
+      if (!res.products.length) {
+        status.textContent = "No products yet. Approved sellers can publish items from the seller dashboard.";
+        return;
+      }
+      status.textContent = res.products.length + " product" + (res.products.length === 1 ? "" : "s");
+      grid.innerHTML = res.products.map(card).join("");
+    }
+
+    document.getElementById("btn-apply").onclick = load;
+    document.getElementById("btn-clear").onclick = function () {
+      document.getElementById("q").value = "";
+      document.getElementById("condition").value = "";
+      document.getElementById("min").value = "";
+      document.getElementById("max").value = "";
+      document.getElementById("sort").value = "newest";
+      load();
+    };
+    var params = new URLSearchParams(location.search);
+    if (params.get("q")) document.getElementById("q").value = params.get("q");
+    load();
+  })();
   </script>
 </body>
 </html>
