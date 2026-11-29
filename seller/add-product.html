@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#5420A8">
+  <meta name="theme-color" content="#C41E3A">
   <title>Add product | Seller</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/styles.css">
@@ -12,11 +12,11 @@
 <body>
   <header class="site-header"><div class="container header-inner">
     <a href="dashboard.html" class="logo"><span class="logo-icon">SM</span><span>Seller</span></a>
-    <a href="dashboard.html" class="btn btn-ghost btn-sm">Dashboard</a>
+    <a href="products.html" class="btn btn-ghost btn-sm">My products</a>
   </div></header>
   <main class="section"><div class="container" style="max-width:520px">
     <h1 class="section-title">Add product</h1>
-    <p class="section-subtitle">Only approved sellers. Listings go live when status is active.</p>
+    <p class="section-subtitle">Only approved sellers. Photos upload to Supabase Storage (max 5MB).</p>
     <div id="auth-message" style="display:none"></div>
     <form id="form">
       <div class="form-group"><label class="form-label">Product name *</label><input class="form-input" name="name" required maxlength="120"></div>
@@ -34,12 +34,8 @@
           <option value="unavailable">Temporarily unavailable</option>
         </select>
       </div>
-      <div class="form-group"><label class="form-label">Preparation days</label>
-        <input class="form-input" name="prep_days" type="number" min="0" max="90" value="0">
-      </div>
-      <div class="form-group"><label class="form-label">Delivery days (estimate)</label>
-        <input class="form-input" name="delivery_days" type="number" min="0" max="90" value="0">
-      </div>
+      <div class="form-group"><label class="form-label">Preparation days</label><input class="form-input" name="prep_days" type="number" min="0" max="90" value="0"></div>
+      <div class="form-group"><label class="form-label">Delivery days (estimate)</label><input class="form-input" name="delivery_days" type="number" min="0" max="90" value="0"></div>
       <div class="form-group"><label class="form-label"><input type="checkbox" name="collection_available" checked> Collection available</label></div>
       <div class="form-group"><label class="form-label"><input type="checkbox" name="delivery_available"> Delivery available</label></div>
       <div class="form-group"><label class="form-label">Campus / location *</label>
@@ -52,9 +48,9 @@
           <option>Mbombela Campus</option>
         </select>
       </div>
-      <div class="form-group"><label class="form-label">Image URL (temporary)</label>
-        <input class="form-input" name="image_url" type="url" placeholder="https://…">
-        <small style="color:var(--color-text-muted)">Storage upload can be added next. Paste a public image URL for now.</small>
+      <div class="form-group">
+        <label class="form-label">Product photo (JPEG, PNG, WebP · max 5MB)</label>
+        <input class="form-input" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
       </div>
       <button type="submit" class="btn btn-primary btn-block btn-lg">Publish product</button>
     </form>
@@ -72,13 +68,17 @@
       e.preventDefault();
       var btn = form.querySelector('[type=submit]');
       btn.disabled = true;
+      btn.textContent = "Publishing…";
       try {
         var fd = new FormData(form);
+        var price = Number(fd.get("selling_price"));
+        if (!price || price < 1) throw new Error("Enter a valid selling price.");
+
         var row = {
           seller_id: session.user.id,
           name: String(fd.get("name")).trim(),
           description: String(fd.get("description")).trim(),
-          selling_price: Number(fd.get("selling_price")),
+          selling_price: price,
           original_price: fd.get("original_price") ? Number(fd.get("original_price")) : null,
           condition: fd.get("condition"),
           stock_status: fd.get("stock_status"),
@@ -92,15 +92,43 @@
         };
         var ins = await client.from("products").insert(row).select("id").single();
         if (ins.error) throw ins.error;
-        var url = String(fd.get("image_url") || "").trim();
-        if (url && ins.data && ins.data.id) {
-          await client.from("product_images").insert({ product_id: ins.data.id, url: url, sort_order: 0 });
+        var productId = ins.data.id;
+
+        var file = form.photo && form.photo.files && form.photo.files[0];
+        if (file) {
+          if (file.size > 5 * 1024 * 1024) throw new Error("Image must be 5MB or smaller.");
+          var ok = ["image/jpeg", "image/png", "image/webp"].indexOf(file.type) !== -1;
+          if (!ok) throw new Error("Use JPEG, PNG or WebP only.");
+          var ext = file.name.split(".").pop() || "jpg";
+          var path = session.user.id + "/" + productId + "-" + Date.now() + "." + ext;
+          var up = await client.storage.from("product-images").upload(path, file, {
+            cacheControl: "3600",
+            upsert: false,
+            contentType: file.type
+          });
+          if (up.error) throw up.error;
+          var pub = client.storage.from("product-images").getPublicUrl(path);
+          var url = pub.data && pub.data.publicUrl;
+          if (url) {
+            var imgIns = await client.from("product_images").insert({
+              product_id: productId,
+              url: url,
+              sort_order: 0
+            });
+            if (imgIns.error) throw imgIns.error;
+          }
         }
+
         window.smShowMsg("Product published.", false);
-        setTimeout(function () { location.href = "products.html"; }, 900);
+        setTimeout(function () { location.href = "products.html"; }, 800);
       } catch (err) {
-        window.smShowMsg((err && err.message) || "Could not save. Run phase1-listings.sql if columns/policies are missing.", true);
+        var m = (err && err.message) || "Could not save";
+        if (/bucket|not found|storage/i.test(m)) {
+          m = "Storage bucket missing. Create public bucket 'product-images' and run supabase/storage-products.sql";
+        }
+        window.smShowMsg(m, true);
         btn.disabled = false;
+        btn.textContent = "Publish product";
       }
     });
   })();

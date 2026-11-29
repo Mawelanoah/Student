@@ -3,146 +3,90 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#5420A8">
+  <meta name="theme-color" content="#C41E3A">
   <title>Product | Student Marketplace</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/shop.css?v=4">
+  <link rel="stylesheet" href="css/shop.css?v=6">
   <style>
     .pd { max-width: 720px; margin: 0 auto; padding: 0 16px 100px; }
-    .pd-img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: #F0EEF5; margin: 16px 0; }
-    .pd-title { font-size: 1.35rem; font-weight: 800; margin: 0 0 8px; letter-spacing: -0.02em; }
-    .pd-price { font-size: 1.5rem; font-weight: 800; color: #5420A8; }
-    .pd-old { font-size: 0.95rem; color: #9CA3AF; text-decoration: line-through; margin-left: 8px; font-weight: 500; }
+    .pd-img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: #F5EEF0; margin: 16px 0; }
+    .pd-gallery { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 8px; }
+    .pd-gallery img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; cursor: pointer; border: 2px solid transparent; }
+    .pd-gallery img.active { border-color: #C41E3A; }
+    .pd-title { font-size: 1.35rem; font-weight: 800; margin: 0 0 8px; }
+    .pd-price { font-size: 1.5rem; font-weight: 800; color: #C41E3A; }
+    .pd-old { font-size: 0.95rem; color: #9CA3AF; text-decoration: line-through; margin-left: 8px; }
     .pd-meta { font-size: 0.85rem; color: #6B6575; margin: 8px 0 16px; }
-    .pd-desc { font-size: 0.95rem; color: #374151; line-height: 1.55; margin-bottom: 16px; }
-    .pd-box { background: #fff; border: 1px solid #E8E0F5; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .pd-desc { font-size: 0.95rem; color: #374151; line-height: 1.55; margin-bottom: 16px; white-space: pre-wrap; }
+    .pd-box { background: #fff; border: 1px solid #F0D0D6; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
     .pd-box h3 { margin: 0 0 8px; font-size: 0.9rem; }
     .pd-box p { margin: 4px 0; font-size: 0.85rem; color: #4B5563; }
     .pd-wa {
       display: block; width: 100%; text-align: center; background: #25D366; color: #fff !important;
       font-weight: 700; font-size: 1rem; padding: 14px; border-radius: 12px; margin-top: 8px;
     }
-    .pd-wa:hover { filter: brightness(0.95); }
     .pd-wa.disabled { background: #9CA3AF; pointer-events: none; }
     .pd-note { font-size: 0.8rem; color: #6B6575; margin-top: 10px; line-height: 1.4; }
-    .pd-back { display: inline-block; margin: 12px 0 0; font-size: 0.85rem; font-weight: 600; color: #5420A8; }
-    .pd-disc { display: inline-block; background: #5420A8; color: #fff; font-size: 0.75rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; margin-left: 8px; }
+    .pd-back { display: inline-block; margin: 12px 0 0; font-size: 0.85rem; font-weight: 600; color: #C41E3A; }
+    .pd-disc { display: inline-block; background: #C41E3A; color: #fff; font-size: 0.75rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; margin-left: 8px; }
   </style>
 </head>
 <body class="has-bottom-nav">
   <header class="sm-header">
     <div class="sm-header-top">
       <a href="index.html" class="sm-logo"><span class="sm-logo-mark">SM</span><span class="sm-logo-text">Student Marketplace</span></a>
-      <div class="sm-header-actions">
-        <a href="login.html" class="sm-icon-link" aria-label="Account">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" width="20" height="20"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-        </a>
-      </div>
     </div>
   </header>
-
   <div class="pd" id="product-root">
-    <a class="pd-back" href="marketplace.html">← Back to marketplace</a>
+    <a class="pd-back" href="marketplace.html">← Back</a>
     <p style="color:#6B6575">Loading product…</p>
   </div>
-
-  <nav class="sm-bottom" aria-label="Main">
+  <nav class="sm-bottom">
     <a href="index.html"><span>Home</span></a>
     <a href="marketplace.html" class="is-active"><span>Browse</span></a>
-    <a href="sell.html" class="sell" aria-label="Sell"><span>+</span></a>
+    <a href="sell.html" class="sell"><span>+</span></a>
     <a href="wishlist.html"><span>Cart</span></a>
     <a href="login.html"><span>Account</span></a>
   </nav>
-
-  <script src="js/data.js?v=4"></script>
-  <script src="js/whatsapp.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabase-client.js"></script>
+  <script src="js/supabase-client.js?v=6"></script>
+  <script src="js/whatsapp.js"></script>
+  <script src="js/products-api.js"></script>
   <script>
   (function () {
-    function money(n) {
-      n = Number(n) || 0;
-      return "R" + n.toLocaleString("en-ZA");
-    }
-    function qs(name) {
-      var m = new URLSearchParams(location.search).get(name);
-      return m || "";
-    }
     function esc(s) {
-      return String(s == null ? "" : s)
-        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
     }
-
     async function load() {
-      var id = qs("id");
+      var id = new URLSearchParams(location.search).get("id");
       var root = document.getElementById("product-root");
-      var item = null;
-
-      // 1) Demo / local data
-      try {
-        if (typeof getListingById === "function") item = getListingById(id);
-        if (!item && window.LISTINGS) {
-          item = window.LISTINGS.find(function (l) { return l.id === id; });
-        }
-      } catch (e) {}
-
-      // 2) Supabase products (uuid ids)
-      if (!item && id && window.getSmClient) {
-        try {
-          var client = window.getSmClient();
-          if (client) {
-            var res = await client.from("products").select("*, profiles:seller_id(full_name, whatsapp, campus)").eq("id", id).maybeSingle();
-            if (res.data) {
-              var p = res.data;
-              item = {
-                id: p.id,
-                title: p.name,
-                description: p.description,
-                price: p.selling_price,
-                originalPrice: p.original_price,
-                campus: p.location || (p.profiles && p.profiles.campus),
-                sellerName: p.profiles && p.profiles.full_name,
-                whatsapp: p.profiles && p.profiles.whatsapp,
-                images: [],
-                status: p.status,
-                stockStatus: p.stock_status,
-                prepDays: p.prep_days,
-                deliveryDays: p.delivery_days,
-                collection: p.collection_available,
-                delivery: p.delivery_available,
-                condition: p.condition
-              };
-              var imgs = await client.from("product_images").select("url").eq("product_id", id).order("sort_order");
-              if (imgs.data) item.images = imgs.data.map(function (r) { return r.url; });
-            }
-          }
-        } catch (e) { console.warn(e); }
-      }
-
-      if (!item) {
-        root.innerHTML = '<a class="pd-back" href="marketplace.html">← Back</a><p>Product not found.</p>';
+      var res = await SMProducts.fetchProductById(id);
+      if (res.error) {
+        root.innerHTML = '<a class="pd-back" href="marketplace.html">← Back</a><p style="color:#DC2626">' + esc(res.error) + '</p>';
         return;
       }
-
-      var price = Number(item.price) || 0;
-      var orig = Number(item.originalPrice) || 0;
-      var pct = orig > price ? Math.round((1 - price / orig) * 100) : 0;
-      var img = (item.images && item.images[0]) || item.image || "";
-      var phone = item.whatsapp || (item.seller && item.seller.whatsapp) || "";
-      // Demo listings may use fictional numbers — only enable WA if valid format present
-      var link = "";
-      var msg = window.SMWhatsApp.productMessage({
-        name: item.title || item.name,
-        price: price,
-        campus: item.campus || item.location || "TUT",
-        link: location.href
-      });
-      if (window.SMWhatsApp.isValidWa(phone)) {
-        link = window.SMWhatsApp.buildLink(phone, msg);
+      if (!res.product) {
+        root.innerHTML = '<a class="pd-back" href="marketplace.html">← Back</a><p>Product not found or not available.</p>';
+        return;
       }
-
+      var item = res.product;
+      var pct = SMProducts.discPct(item.price, item.originalPrice);
+      var imgs = item.images && item.images.length ? item.images : [];
+      var main = imgs[0] || "";
+      var phone = item.whatsapp || "";
+      var link = "";
+      if (window.SMWhatsApp && SMWhatsApp.isValidWa(phone)) {
+        var msg = SMWhatsApp.productMessage({
+          name: item.title,
+          price: item.price,
+          campus: item.campus || "TUT",
+          link: location.href
+        });
+        link = SMWhatsApp.buildLink(phone, msg);
+      }
       var avail = [];
       if (item.stockStatus) avail.push("Stock: " + item.stockStatus);
+      if (item.condition) avail.push("Condition: " + item.condition);
       if (item.prepDays != null) avail.push("Preparation: " + item.prepDays + " day(s)");
       if (item.deliveryDays != null) avail.push("Delivery estimate: " + item.deliveryDays + " day(s)");
       if (item.collection) avail.push("Collection available");
@@ -150,24 +94,31 @@
 
       root.innerHTML =
         '<a class="pd-back" href="marketplace.html">← Back to marketplace</a>' +
-        (img ? '<img class="pd-img" src="' + esc(img) + '" alt="">' : '<div class="pd-img"></div>') +
-        '<h1 class="pd-title">' + esc(item.title || item.name) +
-          (pct ? '<span class="pd-disc">-' + pct + '%</span>' : '') + '</h1>' +
-        '<div><span class="pd-price">' + money(price) + '</span>' +
-          (pct ? '<span class="pd-old">' + money(orig) + '</span>' : '') + '</div>' +
-        '<div class="pd-meta">' + esc(item.sellerName || (item.seller && item.seller.name) || "Student seller") +
-          " · " + esc(item.campus || item.location || "TUT") + '</div>' +
-        '<div class="pd-desc">' + esc(item.description || "No description provided.") + '</div>' +
-        (avail.length ? '<div class="pd-box"><h3>Availability & delivery</h3><p>' + avail.map(esc).join("</p><p>") + '</p>' +
-          '<p style="font-size:0.8rem;color:#6B6575">Estimates only — confirm with the seller on WhatsApp.</p></div>' : '') +
-        '<div class="pd-box"><h3>Seller</h3><p>' + esc(item.sellerName || "Student seller") + '</p>' +
-          '<p>' + esc(item.campus || "TUT") + '</p></div>' +
+        (main ? '<img class="pd-img" id="main-img" src="' + esc(main) + '" alt="">' : '<div class="pd-img"></div>') +
+        (imgs.length > 1 ? '<div class="pd-gallery">' + imgs.map(function (u, i) {
+          return '<img src="' + esc(u) + '" class="' + (i === 0 ? 'active' : '') + '" data-src="' + esc(u) + '">';
+        }).join("") + '</div>' : '') +
+        '<h1 class="pd-title">' + esc(item.title) + (pct ? '<span class="pd-disc">-' + pct + '%</span>' : '') + '</h1>' +
+        '<div><span class="pd-price">' + SMProducts.money(item.price) + '</span>' +
+        (pct ? '<span class="pd-old">' + SMProducts.money(item.originalPrice) + '</span>' : '') + '</div>' +
+        '<div class="pd-meta">' + esc(item.sellerName) + (item.campus ? ' · ' + esc(item.campus) : '') + '</div>' +
+        '<div class="pd-desc">' + esc(item.description || 'No description.') + '</div>' +
+        (avail.length ? '<div class="pd-box"><h3>Availability</h3><p>' + avail.map(esc).join('</p><p>') + '</p><p style="font-size:0.8rem;color:#6B6575">Confirm with the seller on WhatsApp.</p></div>' : '') +
+        '<div class="pd-box"><h3>Seller</h3><p>' + esc(item.sellerName) + '</p></div>' +
         (link
           ? '<a class="pd-wa" href="' + link + '" target="_blank" rel="noopener">Order via WhatsApp</a>'
-          : '<div class="pd-wa disabled">WhatsApp unavailable</div>') +
-        '<p class="pd-note">Phase 1: ordering is arranged on WhatsApp. Student Marketplace does not process payments. Agree price, collection or delivery directly with the seller.</p>';
-    }
+          : '<div class="pd-wa disabled">Seller has no valid WhatsApp on file</div>') +
+        '<p class="pd-note">Phase 1: payment and collection are arranged directly with the seller. Student Marketplace does not process payments.</p>';
 
+      root.querySelectorAll(".pd-gallery img").forEach(function (thumb) {
+        thumb.addEventListener("click", function () {
+          var m = document.getElementById("main-img");
+          if (m) m.src = thumb.getAttribute("data-src");
+          root.querySelectorAll(".pd-gallery img").forEach(function (x) { x.classList.remove("active"); });
+          thumb.classList.add("active");
+        });
+      });
+    }
     load();
   })();
   </script>
