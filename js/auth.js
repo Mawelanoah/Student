@@ -1,8 +1,13 @@
 /**
- * Auth helpers – register, login, logout, session
- * Requires: supabase-js CDN + js/supabase-client.js with keys set
+ * Auth helpers – register, login, logout
+ * Requires: @supabase/supabase-js + js/supabase-client.js
+ * Email confirmation stays ON. Redirect after verify: login.html
  */
 (function () {
+  var SITE_ORIGIN = "https://mawelanoah.github.io/Student";
+  var LOGIN_URL = SITE_ORIGIN + "/login.html";
+  var HOME_URL = SITE_ORIGIN + "/index.html";
+
   function showMsg(el, text, isError) {
     if (!el) return;
     el.textContent = text;
@@ -22,7 +27,7 @@
     var m = (err.message || err.msg || String(err)).toLowerCase();
     var code = err.error_code || err.code || "";
     if (m.indexOf("email not confirmed") !== -1 || code === "email_not_confirmed") {
-      return "Email not confirmed. Open the confirmation link in your inbox, or disable Confirm email in Supabase (Authentication → Providers → Email) while testing.";
+      return "Please verify your email first. Open the Student Marketplace message in your inbox and tap Verify My Email, then log in.";
     }
     if (m.indexOf("user already registered") !== -1 || m.indexOf("already been registered") !== -1) {
       return "This email is already registered. Try logging in instead.";
@@ -34,23 +39,21 @@
       return "Password must be at least 6 characters.";
     }
     if (m.indexOf("email address") !== -1 && m.indexOf("invalid") !== -1) {
-      return "Use a real email address (e.g. Gmail). Some test domains are blocked.";
+      return "Use a real email address (e.g. Gmail).";
     }
-    if (m.indexOf("rate") !== -1) {
-      return "Too many attempts. Wait a minute and try again.";
+    if (m.indexOf("rate") !== -1 || m.indexOf("too many") !== -1) {
+      return "Too many attempts. Wait a few minutes and try once.";
     }
     return err.message || err.msg || "Request failed. Check your connection and try again.";
   }
+
+  window.smFriendlyAuthError = friendlyAuthError;
 
   window.smRegister = async function (form) {
     var msg = document.getElementById("auth-message");
     var client = window.getSmClient && window.getSmClient();
     if (!client) {
-      showMsg(
-        msg,
-        "Supabase is not connected. Check js/supabase-client.js has your Project URL and publishable/anon key.",
-        true
-      );
+      showMsg(msg, "Supabase is not connected. Check js/supabase-client.js.", true);
       return;
     }
     var fullName = (form.full_name && form.full_name.value) || "";
@@ -75,7 +78,7 @@
         password: password,
         options: {
           data: { full_name: fullName },
-          emailRedirectTo: "https://mawelanoah.github.io/Student/login.html"
+          emailRedirectTo: LOGIN_URL
         }
       });
       if (result.error) throw result.error;
@@ -84,10 +87,9 @@
       var user = result.data && result.data.user;
 
       if (user && !session) {
-        // Email confirmation is ON in Supabase
         showMsg(
           msg,
-          "Account created. Check your email for a confirmation link, then log in. If no email arrives, in Supabase go to Authentication → Providers → Email and turn OFF Confirm email while testing.",
+          "Account created. Check your email for a message from Student Marketplace and tap Verify My Email. After that, return here to log in.",
           false
         );
         return;
@@ -99,7 +101,6 @@
         window.location.href = "index.html";
       }, 1200);
     } catch (err) {
-      console.error("Register error", err);
       showMsg(msg, friendlyAuthError(err), true);
     } finally {
       if (btn) {
@@ -113,36 +114,27 @@
     var msg = document.getElementById("auth-message");
     var client = window.getSmClient && window.getSmClient();
     if (!client) {
-      showMsg(
-        msg,
-        "Supabase is not connected. Check js/supabase-client.js has your Project URL and publishable/anon key.",
-        true
-      );
+      showMsg(msg, "Supabase is not connected.", true);
       return;
     }
     var email = form.email.value.trim();
     var password = form.password.value;
-    if (!email || !password) {
-      showMsg(msg, "Email and password are required.", true);
-      return;
-    }
     var btn = form.querySelector('[type="submit"]');
     if (btn) {
       btn.disabled = true;
       btn.textContent = "Logging in…";
     }
     try {
-      var result = await client.auth.signInWithPassword({
-        email: email,
-        password: password
-      });
+      var result = await client.auth.signInWithPassword({ email: email, password: password });
       if (result.error) throw result.error;
       showMsg(msg, "Logged in. Redirecting…", false);
+      var params = new URLSearchParams(window.location.search);
+      var next = params.get("next") || "index.html";
+      if (next.indexOf("http") === 0) next = "index.html";
       setTimeout(function () {
-        window.location.href = "index.html";
-      }, 800);
+        window.location.href = next;
+      }, 600);
     } catch (err) {
-      console.error("Login error", err);
       showMsg(msg, friendlyAuthError(err), true);
     } finally {
       if (btn) {
@@ -152,16 +144,64 @@
     }
   };
 
-  window.smLogout = async function () {
+  window.smLogout = async function (redirectTo) {
     var client = window.getSmClient && window.getSmClient();
     if (client) await client.auth.signOut();
-    window.location.href = "index.html";
+    window.location.href = redirectTo || "index.html";
   };
 
-  window.smGetSession = async function () {
+  /**
+   * After email confirmation, Supabase redirects with tokens in the URL hash.
+   * Exchange them into a session and show a clear message.
+   */
+  window.smHandleAuthRedirect = async function () {
+    var msg = document.getElementById("auth-message");
     var client = window.getSmClient && window.getSmClient();
-    if (!client) return null;
-    var res = await client.auth.getSession();
-    return res.data && res.data.session ? res.data.session : null;
+    if (!client) return;
+
+    var hash = window.location.hash || "";
+    var search = window.location.search || "";
+
+    // PKCE / query style: ?code=
+    if (search.indexOf("code=") !== -1) {
+      try {
+        var ex = await client.auth.exchangeCodeForSession(window.location.href);
+        if (ex.error) throw ex.error;
+        showMsg(msg, "Email verified. You are signed in — welcome to Student Marketplace.", false);
+        history.replaceState(null, "", window.location.pathname);
+        setTimeout(function () {
+          window.location.href = "index.html";
+        }, 1500);
+        return;
+      } catch (e) {
+        showMsg(msg, "Email may already be verified. Please log in with your password.", false);
+        history.replaceState(null, "", window.location.pathname);
+        return;
+      }
+    }
+
+    // Implicit: #access_token=...&type=signup
+    if (hash.indexOf("access_token") !== -1) {
+      try {
+        // supabase-js picks up session from URL automatically on getSession in v2
+        var sess = await client.auth.getSession();
+        if (sess.data && sess.data.session) {
+          showMsg(msg, "Email verified successfully. You can use Student Marketplace now.", false);
+          history.replaceState(null, "", window.location.pathname);
+          setTimeout(function () {
+            window.location.href = "index.html";
+          }, 1500);
+          return;
+        }
+      } catch (e) {}
+      showMsg(msg, "Email verified. Please log in with your email and password.", false);
+      history.replaceState(null, "", window.location.pathname);
+      return;
+    }
+
+    if (search.indexOf("error=") !== -1 || hash.indexOf("error=") !== -1) {
+      showMsg(msg, "Verification link expired or invalid. Register again or request a new confirmation email.", true);
+      history.replaceState(null, "", window.location.pathname);
+    }
   };
 })();
