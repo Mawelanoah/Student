@@ -1,11 +1,22 @@
-/* Brand override – purple palette (loads after styles.css) */
+/* Brand – Student Marketplace red palette */
 :root {
-  --color-primary: #5420A8;
-  --color-primary-hover: #6B2FC7;
-  --color-primary-light: #F3EEFC;
-  --color-primary-dark: #351078;
-  --color-text: #211B2D;
+  --color-primary: #C41E3A;
+  --color-primary-hover: #A01830;
+  --color-primary-light: #FDE8EC;
+  --color-primary-dark: #8B1528;
+  --color-text: #1A1523;
 }
 .hero {
-  background: linear-gradient(135deg, #F3EEFC 0%, #EDE4F9 40%, #F8FAFC 100%);
+  background: linear-gradient(135deg, #FDE8EC 0%, #FCE7F0 40%, #F8FAFC 100%);
+}
+.site-header {
+  border-bottom-color: #F0D0D6;
+}
+.btn-primary {
+  background: #C41E3A !important;
+  border-color: #C41E3A !important;
+}
+.btn-primary:hover {
+  background: #A01830 !important;
+  border-color: #A01830 !important;
 }
