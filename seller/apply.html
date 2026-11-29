@@ -19,10 +19,10 @@
   <main class="section">
     <div class="container" style="max-width:480px;">
       <h1 class="section-title">Apply to become a seller</h1>
-      <p class="section-subtitle">You must be logged in. Admin will review your application.</p>
+      <p class="section-subtitle">You must be logged in with a verified student account. Admin approval is required before you can sell.</p>
       <div id="auth-message" style="display:none;"></div>
       <div id="login-required" style="display:none;">
-        <p style="margin-bottom:1rem;color:var(--color-text-secondary);">Please log in with your student account first, then return to this page.</p>
+        <p style="margin-bottom:1rem;color:var(--color-text-secondary);">Please log in with your student account first, then return to this page. Applying as a seller does not create a new account.</p>
         <a href="../login.html?next=seller/apply.html" class="btn btn-primary btn-block">Log in</a>
         <p class="text-center mt-4" style="font-size:0.875rem;">No account? <a href="../register.html">Create one</a></p>
       </div>
@@ -37,7 +37,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="whatsapp">WhatsApp number *</label>
-          <input type="tel" id="whatsapp" name="whatsapp" class="form-input" required placeholder="e.g. 072…">
+          <input type="tel" id="whatsapp" name="whatsapp" class="form-input" required placeholder="e.g. 072… or 27…">
         </div>
         <div class="form-group">
           <label class="form-label" for="institution">Institution *</label>
@@ -99,10 +99,9 @@
         return;
       }
 
-      document.getElementById("auth-link").textContent = "Account";
+      document.getElementById("auth-link").textContent = "Shop";
       document.getElementById("auth-link").href = "../index.html";
 
-      // Load profile
       var prof = await client.from("profiles").select("*").eq("id", user.id).maybeSingle();
       var profile = prof.data || {};
 
@@ -113,7 +112,6 @@
         return;
       }
 
-      // Existing pending application?
       var existing = await client
         .from("seller_applications")
         .select("id,status,created_at")
@@ -139,7 +137,7 @@
 
       var form = document.getElementById("apply-form");
       form.style.display = "block";
-      form.full_name.value = profile.full_name || user.user_metadata && user.user_metadata.full_name || "";
+      form.full_name.value = profile.full_name || (user.user_metadata && user.user_metadata.full_name) || "";
       form.email.value = profile.email || user.email || "";
       form.whatsapp.value = profile.whatsapp || profile.cell_number || "";
       form.institution.value = profile.institution || "TUT";
@@ -152,12 +150,10 @@
         btn.disabled = true;
         btn.textContent = "Submitting…";
         try {
-          // Refresh session user
           var u2 = await client.auth.getUser();
           if (!u2.data.user) throw new Error("Session expired. Log in again.");
           var uid = u2.data.user.id;
 
-          // Double-check no pending
           var dup = await client
             .from("seller_applications")
             .select("id")
@@ -168,14 +164,14 @@
             throw new Error("You already have a pending application.");
           }
 
-          // Update profile contact fields (not role)
-          await client.from("profiles").update({
+          var up = await client.from("profiles").update({
             full_name: form.full_name.value.trim(),
             whatsapp: form.whatsapp.value.trim(),
             campus: form.campus.value,
             institution: form.institution.value.trim(),
             student_number: form.student_number.value.trim() || null
           }).eq("id", uid);
+          if (up.error) throw up.error;
 
           var payload = {
             user_id: uid,
@@ -192,7 +188,7 @@
           if (ins.error) throw ins.error;
 
           form.style.display = "none";
-          showMsg("Application submitted successfully. Status: pending. You will get seller access after an admin approves you.", false);
+          showMsg("Your seller application has been submitted successfully. Our admin team will review it. You will receive an update when your application is reviewed. Seller access is only granted after approval.", false);
           document.getElementById("already-status").style.display = "block";
           document.getElementById("already-status").innerHTML =
             '<p style="margin-top:1rem"><a href="../index.html" class="btn btn-outline">Back to shop</a></p>';
@@ -200,7 +196,7 @@
           console.error(err);
           var m = err.message || "Could not save application";
           if (/row-level security|RLS|permission|policy/i.test(m)) {
-            m = "Database permission error. Ask admin to run supabase/seller-applications-fix.sql in Supabase SQL Editor.";
+            m = "Database permission error. Run supabase/seller-applications-fix.sql in the Supabase SQL Editor.";
           }
           showMsg(m, true);
         } finally {
