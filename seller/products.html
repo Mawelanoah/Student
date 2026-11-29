@@ -3,21 +3,119 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My products | Seller</title>
-  <meta name="theme-color" content="#5420A8">
+  <title>My products | Seller store</title>
+  <meta name="theme-color" content="#C41E3A">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/styles.css">
   <link rel="stylesheet" href="../css/brand.css">
+  <style>
+    .store-toolbar {
+      display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
+      margin-bottom: 1rem; justify-content: space-between;
+    }
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 0.35rem;
+    }
+    .tabs button {
+      border: 1px solid var(--color-border);
+      background: #fff;
+      border-radius: 999px;
+      padding: 0.4rem 0.85rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+    }
+    .tabs button.active {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #fff;
+    }
+    .prod-card {
+      background: #fff;
+      border: 1px solid var(--color-border);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 0.75rem;
+      display: grid;
+      gap: 0.75rem;
+    }
+    @media (min-width: 560px) {
+      .prod-card {
+        grid-template-columns: 72px 1fr auto;
+        align-items: start;
+      }
+    }
+    .prod-thumb {
+      width: 72px; height: 72px; border-radius: 10px;
+      background: #F3F4F6; object-fit: cover;
+    }
+    .prod-thumb.placeholder {
+      display: grid; place-items: center; font-size: 0.7rem; color: #9CA3AF;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .badge-active { background: #ECFDF5; color: #059669; }
+    .badge-paused { background: #F3F4F6; color: #6B7280; }
+    .badge-sold { background: #FEF3C7; color: #B45309; }
+    .badge-out_of_stock { background: #FEE2E2; color: #B91C1C; }
+    .badge-pending { background: #EEF2FF; color: #4338CA; }
+    .actions {
+      display: flex; flex-wrap: wrap; gap: 0.4rem;
+    }
+    .actions button, .actions a {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.4rem 0.65rem;
+      border-radius: 8px;
+      border: 1px solid var(--color-border);
+      background: #fff;
+      color: var(--color-text);
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .actions button.danger { color: #B91C1C; border-color: #FECACA; }
+    .actions button.primary { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
+    .meta { font-size: 0.8rem; color: var(--color-text-secondary); margin-top: 0.25rem; }
+    .price { font-weight: 800; color: var(--color-primary); }
+    #msg { display: none; margin-bottom: 1rem; }
+  </style>
 </head>
 <body>
-  <header class="site-header"><div class="container header-inner">
-    <a href="dashboard.html" class="logo"><span class="logo-icon">SM</span><span>Seller</span></a>
-    <a href="add-product.html" class="btn btn-primary btn-sm">Add product</a>
-  </div></header>
-  <main class="section"><div class="container">
-    <h1 class="section-title">My products</h1>
-    <div id="list">Loading…</div>
-  </div></main>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="dashboard.html" class="logo"><span class="logo-icon">SM</span><span>Seller store</span></a>
+      <a href="add-product.html" class="btn btn-primary btn-sm">Add product</a>
+    </div>
+  </header>
+  <main class="section">
+    <div class="container" style="max-width:800px">
+      <h1 class="section-title">My products</h1>
+      <p class="section-subtitle">Manage live listings like a store — pause, sell out, edit or delete.</p>
+      <div id="msg"></div>
+
+      <div class="store-toolbar">
+        <div class="tabs" id="tabs">
+          <button type="button" data-status="" class="active">All</button>
+          <button type="button" data-status="active">Live</button>
+          <button type="button" data-status="paused">Paused</button>
+          <button type="button" data-status="sold">Sold</button>
+          <button type="button" data-status="out_of_stock">Out of stock</button>
+        </div>
+        <a href="dashboard.html" class="btn btn-ghost btn-sm">Dashboard</a>
+      </div>
+
+      <div id="list">Loading…</div>
+    </div>
+  </main>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/supabase-client.js"></script>
   <script src="../js/session.js"></script>
@@ -26,22 +124,166 @@
     var session = await window.smRequireRole(["seller", "admin"], "login.html");
     if (!session) return;
     var client = window.smGetClient();
-    var res = await client.from("products").select("id,name,selling_price,status,location,created_at").eq("seller_id", session.user.id).order("created_at", { ascending: false });
-    var list = document.getElementById("list");
-    if (res.error) {
-      list.innerHTML = "<p style='color:#DC2626'>" + res.error.message + "</p>";
-      return;
+    var uid = session.user.id;
+    var filterStatus = "";
+    var cache = [];
+
+    function showMsg(text, isError) {
+      var el = document.getElementById("msg");
+      el.style.display = "block";
+      el.style.padding = "0.75rem 1rem";
+      el.style.borderRadius = "8px";
+      el.style.fontSize = "0.875rem";
+      el.style.background = isError ? "#FEF2F2" : "#ECFDF5";
+      el.style.color = isError ? "#DC2626" : "#059669";
+      el.style.border = "1px solid " + (isError ? "#FECACA" : "#A7F3D0");
+      el.textContent = text;
+      setTimeout(function () { el.style.display = "none"; }, 4000);
     }
-    if (!res.data.length) {
-      list.innerHTML = '<p>No products yet. <a href="add-product.html">Add your first product</a></p>';
-      return;
+
+    function money(n) {
+      return "R" + Number(n || 0).toLocaleString("en-ZA");
     }
-    list.innerHTML = res.data.map(function (p) {
-      return '<div style="border:1px solid var(--color-border);border-radius:12px;padding:1rem;margin-bottom:0.75rem;background:#fff">' +
-        '<strong>' + (p.name || '') + '</strong> · R' + p.selling_price + ' · ' + (p.status || '') +
-        '<div style="font-size:0.8rem;color:var(--color-text-secondary)">' + (p.location || '') + '</div>' +
-        '<a href="../product.html?id=' + p.id + '">View</a></div>';
-    }).join("");
+
+    function badge(status) {
+      var s = status || "unknown";
+      return '<span class="badge badge-' + s + '">' + s.replace(/_/g, " ") + "</span>";
+    }
+
+    function imgUrl(p) {
+      var imgs = p.product_images || [];
+      if (imgs.length) {
+        imgs = imgs.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+        return imgs[0].url || "";
+      }
+      return "";
+    }
+
+    function actionsFor(p) {
+      var id = p.id;
+      var st = p.status;
+      var html = "";
+      html += '<a href="../product.html?id=' + id + '" target="_blank">View</a>';
+      html += '<a href="edit-product.html?id=' + id + '">Edit</a>';
+
+      if (st === "active") {
+        html += '<button type="button" data-act="paused" data-id="' + id + '">Pause</button>';
+        html += '<button type="button" data-act="sold" data-id="' + id + '">Mark sold</button>';
+        html += '<button type="button" data-act="out_of_stock" data-id="' + id + '">Out of stock</button>';
+      } else if (st === "paused" || st === "pending") {
+        html += '<button type="button" class="primary" data-act="active" data-id="' + id + '">Go live</button>';
+        html += '<button type="button" data-act="sold" data-id="' + id + '">Mark sold</button>';
+      } else if (st === "sold" || st === "out_of_stock") {
+        html += '<button type="button" class="primary" data-act="active" data-id="' + id + '">Relist</button>';
+      }
+
+      html += '<button type="button" class="danger" data-act="delete" data-id="' + id + '">Delete</button>';
+      return html;
+    }
+
+    function render() {
+      var list = document.getElementById("list");
+      var rows = cache;
+      if (filterStatus) {
+        rows = cache.filter(function (p) { return p.status === filterStatus; });
+      }
+      if (!rows.length) {
+        list.innerHTML = '<p style="color:var(--color-text-secondary)">No products in this view. <a href="add-product.html">Add a product</a></p>';
+        return;
+      }
+      list.innerHTML = rows.map(function (p) {
+        var img = imgUrl(p);
+        return (
+          '<article class="prod-card" data-id="' + p.id + '">' +
+            (img
+              ? '<img class="prod-thumb" src="' + img + '" alt="">'
+              : '<div class="prod-thumb placeholder">No photo</div>') +
+            '<div>' +
+              '<div>' + badge(p.status) + '</div>' +
+              '<div style="font-weight:700;margin-top:0.35rem">' + (p.name || "Untitled") + '</div>' +
+              '<div class="price">' + money(p.selling_price) + '</div>' +
+              '<div class="meta">' + (p.location || "") +
+                (p.created_at ? " · " + new Date(p.created_at).toLocaleDateString("en-ZA") : "") +
+              '</div>' +
+            '</div>' +
+            '<div class="actions">' + actionsFor(p) + '</div>' +
+          '</article>'
+        );
+      }).join("");
+
+      list.querySelectorAll("button[data-act]").forEach(function (btn) {
+        btn.addEventListener("click", onAction);
+      });
+    }
+
+    async function onAction(e) {
+      var btn = e.currentTarget;
+      var act = btn.getAttribute("data-act");
+      var id = btn.getAttribute("data-id");
+      if (!act || !id) return;
+
+      if (act === "delete") {
+        if (!confirm("Delete this product permanently? This cannot be undone.")) return;
+        btn.disabled = true;
+        var del = await client.from("products").delete().eq("id", id).eq("seller_id", uid);
+        if (del.error) {
+          showMsg(del.error.message, true);
+          btn.disabled = false;
+          return;
+        }
+        showMsg("Product deleted.", false);
+        await load();
+        return;
+      }
+
+      // status change
+      btn.disabled = true;
+      var up = await client
+        .from("products")
+        .update({ status: act, updated_at: new Date().toISOString() })
+        .eq("id", id)
+        .eq("seller_id", uid);
+      if (up.error) {
+        showMsg(up.error.message, true);
+        btn.disabled = false;
+        return;
+      }
+      var labels = {
+        active: "Listing is now live on the shop.",
+        paused: "Listing paused — hidden from the shop.",
+        sold: "Marked as sold.",
+        out_of_stock: "Marked out of stock."
+      };
+      showMsg(labels[act] || "Updated.", false);
+      await load();
+    }
+
+    async function load() {
+      var res = await client
+        .from("products")
+        .select("id,name,selling_price,status,location,created_at,product_images(url,sort_order)")
+        .eq("seller_id", uid)
+        .order("created_at", { ascending: false });
+      if (res.error) {
+        document.getElementById("list").innerHTML =
+          '<p style="color:#DC2626">' + res.error.message + "</p>";
+        return;
+      }
+      cache = res.data || [];
+      render();
+    }
+
+    document.getElementById("tabs").addEventListener("click", function (e) {
+      var t = e.target.closest("button[data-status]");
+      if (!t) return;
+      filterStatus = t.getAttribute("data-status") || "";
+      document.querySelectorAll("#tabs button").forEach(function (b) {
+        b.classList.toggle("active", b === t);
+      });
+      render();
+    });
+
+    await load();
   })();
   </script>
 </body>
