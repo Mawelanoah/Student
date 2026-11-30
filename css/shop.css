@@ -113,6 +113,28 @@ button, input, select { font: inherit; }
   cursor: pointer;
 }
 
+.sm-trust {
+  margin: 12px 16px 0;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid var(--sm-line);
+  border-radius: 12px;
+}
+.sm-trust strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.sm-trust p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
 .sm-campus {
   margin: 12px 16px 0;
   padding: 10px 12px;
@@ -232,7 +254,7 @@ button, input, select { font: inherit; }
 .sm-banner p {
   margin: 0 0 12px;
   font-size: 13px;
-  opacity: 0.9;
+  opacity: 0.92;
   color: #fff;
 }
 .sm-banner a {
@@ -359,7 +381,7 @@ button, input, select { font: inherit; }
 }
 @media (min-width: 960px) {
   .sm-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 1100px; margin: 0 auto; }
-  .sm-header, .sm-campus, .sm-section-head, .sm-cats, .sm-rail, .sm-banner, .sm-campus-select {
+  .sm-header, .sm-campus, .sm-section-head, .sm-cats, .sm-rail, .sm-banner, .sm-campus-select, .sm-trust {
     max-width: 1100px;
     margin-left: auto;
     margin-right: auto;
@@ -402,6 +424,46 @@ button, input, select { font: inherit; }
   border-radius: 8px;
 }
 
+.sm-empty { padding: 16px; color: var(--muted); font-size: 13px; }
+.sm-empty-state {
+  margin: 0 16px;
+  padding: 20px 16px;
+  background: #fff;
+  border: 1px dashed var(--sm-line);
+  border-radius: 12px;
+  text-align: center;
+}
+.sm-empty-state strong {
+  display: block;
+  font-size: 15px;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.sm-empty-state p {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.sm-empty-cta {
+  display: inline-block;
+  background: var(--sm);
+  color: #fff !important;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: 10px;
+}
+.sm-rail .sm-empty-state { flex: 0 0 min(100%, 280px); margin: 0; }
+
+.sm-footer-links {
+  text-align: center;
+  padding: 8px 16px 28px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.sm-footer-links a { color: var(--sm); margin: 0 6px; }
+
 .sm-bottom {
   position: fixed;
   left: 0;
@@ -436,20 +498,12 @@ button, input, select { font: inherit; }
   background: var(--sm);
   color: #fff !important;
   box-shadow: 0 6px 16px rgba(196, 30, 58, 0.35);
+  display: grid;
+  place-items: center;
 }
-.sm-bottom .sell svg { width: 22px; height: 22px; }
 .sm-bottom .sell span { display: none; }
 
 @media (min-width: 900px) {
   .sm-bottom { display: none; }
   body.has-bottom-nav { padding-bottom: 0; }
 }
-
-.sm-empty { padding: 16px; color: var(--muted); font-size: 13px; }
-.sm-footer-links {
-  text-align: center;
-  padding: 8px 16px 28px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.sm-footer-links a { color: var(--sm); margin: 0 6px; }

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seller profile | WhatsApp</title>
+  <meta name="theme-color" content="#C41E3A">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/brand.css">
+</head>
+<body>
+  <header class="site-header"><div class="container header-inner">
+    <a href="dashboard.html" class="logo"><span class="logo-icon">SM</span><span>Seller profile</span></a>
+    <a href="dashboard.html" class="btn btn-ghost btn-sm">Dashboard</a>
+  </div></header>
+  <main class="section"><div class="container" style="max-width:480px">
+    <h1 class="section-title">Contact details</h1>
+    <p class="section-subtitle">Buyers order via WhatsApp. Add a number that can receive messages (SA format: 27… or 0…).</p>
+    <div id="auth-message" style="display:none"></div>
+    <form id="form" style="display:none">
+      <div class="form-group">
+        <label class="form-label">Full name</label>
+        <input class="form-input" name="full_name" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">WhatsApp number *</label>
+        <input class="form-input" name="whatsapp" required placeholder="e.g. 0821234567 or 27821234567">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Campus</label>
+        <select class="form-select" name="campus">
+          <option>Pretoria Campus</option>
+          <option>Soshanguve Campus</option>
+          <option>Ga-Rankuwa Campus</option>
+          <option>eMalahleni Campus</option>
+          <option>Mbombela Campus</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block btn-lg">Save profile</button>
+    </form>
+  </div></main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/supabase-client.js"></script>
+  <script src="../js/session.js"></script>
+  <script>
+  (async function () {
+    var session = await window.smRequireRole(["seller", "admin"], "../login.html");
+    if (!session) return;
+    var client = window.smGetClient();
+    var form = document.getElementById("form");
+    form.style.display = "block";
+    var p = session.profile || {};
+    form.full_name.value = p.full_name || "";
+    form.whatsapp.value = p.whatsapp || "";
+    if (p.campus) form.campus.value = p.campus;
+
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var wa = form.whatsapp.value.replace(/\s+/g, "");
+      if (wa.length < 9) {
+        window.smShowMsg("Enter a valid WhatsApp number.", true);
+        return;
+      }
+      var up = await client.from("profiles").update({
+        full_name: form.full_name.value.trim(),
+        whatsapp: wa,
+        campus: form.campus.value
+      }).eq("id", session.user.id);
+      if (up.error) window.smShowMsg(up.error.message, true);
+      else window.smShowMsg("Profile saved. You can publish products.", false);
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -16,9 +16,14 @@
   </div></header>
   <main class="section"><div class="container" style="max-width:520px">
     <h1 class="section-title">Add product</h1>
-    <p class="section-subtitle">Publish live or save as paused (draft) until you are ready.</p>
+    <p class="section-subtitle">WhatsApp is required so buyers can order. Publish live or save as paused.</p>
     <div id="auth-message" style="display:none"></div>
-    <form id="form">
+    <div id="wa-block" style="display:none;margin-bottom:1rem;padding:1rem;border-radius:12px;background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;font-size:0.9rem;line-height:1.45">
+      <strong>Add your WhatsApp first.</strong><br>
+      Buyers use WhatsApp to order. Without a number, the product cannot go live.
+      <div style="margin-top:0.75rem"><a class="btn btn-primary btn-sm" href="profile.html">Add WhatsApp on profile</a></div>
+    </div>
+    <form id="form" style="display:none">
       <div class="form-group"><label class="form-label">Product name *</label><input class="form-input" name="name" required maxlength="120"></div>
       <div class="form-group"><label class="form-label">Description *</label><textarea class="form-textarea" name="description" required rows="4"></textarea></div>
       <div class="form-group"><label class="form-label">Selling price (R) *</label><input class="form-input" name="selling_price" type="number" min="1" step="1" required></div>
@@ -27,7 +32,7 @@
         <select class="form-select" name="condition"><option value="used">Used</option><option value="new">New</option></select>
       </div>
       <div class="form-group"><label class="form-label">Listing status</label>
-        <select class="form-select" name="status">
+        <select class="form-select" name="status" id="status-select">
           <option value="active">Go live now (visible on shop)</option>
           <option value="paused">Save as paused / draft (hidden)</option>
         </select>
@@ -65,18 +70,38 @@
   <script src="../js/session.js"></script>
   <script>
   (async function () {
-    var session = await window.smRequireRole(["seller", "admin"], "login.html");
+    var session = await window.smRequireRole(["seller", "admin"], "../login.html");
     if (!session) return;
     var client = window.smGetClient();
-    var form = document.getElementById("form");
+    var profile = session.profile || {};
+    var hasWa = !!(profile.whatsapp && String(profile.whatsapp).replace(/\D/g, "").length >= 9);
 
+    if (!hasWa) {
+      document.getElementById("wa-block").style.display = "block";
+    }
+    document.getElementById("form").style.display = "block";
+
+    var form = document.getElementById("form");
     form.addEventListener("submit", async function (e) {
       e.preventDefault();
       var btn = form.querySelector('[type=submit]');
+      var fd = new FormData(form);
+      var wantLive = fd.get("status") !== "paused";
+
+      // Re-check profile WhatsApp
+      var prof = await client.from("profiles").select("whatsapp").eq("id", session.user.id).maybeSingle();
+      var wa = prof.data && prof.data.whatsapp;
+      var waOk = !!(wa && String(wa).replace(/\D/g, "").length >= 9);
+
+      if (wantLive && !waOk) {
+        window.smShowMsg("Add a valid WhatsApp number on your profile before going live.", true);
+        document.getElementById("wa-block").style.display = "block";
+        return;
+      }
+
       btn.disabled = true;
       btn.textContent = "Saving…";
       try {
-        var fd = new FormData(form);
         var price = Number(fd.get("selling_price"));
         if (!price || price < 1) throw new Error("Enter a valid selling price.");
         var del = Number(fd.get("delivery_days") || 0);
@@ -88,7 +113,7 @@
           selling_price: price,
           original_price: fd.get("original_price") ? Number(fd.get("original_price")) : null,
           condition: fd.get("condition"),
-          status: fd.get("status") === "paused" ? "paused" : "active",
+          status: wantLive ? "active" : "paused",
           collection_available: !!form.collection_available.checked,
           delivery_available: !!form.delivery_available.checked,
           location: fd.get("location"),
@@ -133,7 +158,7 @@
           }
         }
 
-        window.smShowMsg(row.status === "active" ? "Product is live on the shop." : "Saved as paused (not visible on shop).", false);
+        window.smShowMsg(row.status === "active" ? "Product is live." : "Saved as paused.", false);
         setTimeout(function () { location.href = "products.html"; }, 900);
       } catch (err) {
         var m = (err && err.message) || "Could not save";

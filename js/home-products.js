@@ -25,13 +25,23 @@
     );
   }
 
+  function emptyHTML(title, body, ctaHref, ctaLabel) {
+    return (
+      '<div class="sm-empty-state">' +
+        '<strong>' + title + '</strong>' +
+        '<p>' + body + '</p>' +
+        (ctaHref ? '<a class="sm-empty-cta" href="' + ctaHref + '">' + ctaLabel + '</a>' : '') +
+      '</div>'
+    );
+  }
+
   async function run() {
     var rail = document.getElementById("rail-featured");
     var grid = document.getElementById("grid-latest");
     if (!rail && !grid) return;
 
     if (!window.SMProducts) {
-      if (rail) rail.innerHTML = '<p class="sm-empty">Products module missing.</p>';
+      if (rail) rail.innerHTML = emptyHTML("Something went wrong", "Products module failed to load. Refresh the page.", null, null);
       return;
     }
 
@@ -40,7 +50,13 @@
 
     if (featured.error || latest.error) {
       var err = featured.error || latest.error;
-      if (rail) rail.innerHTML = '<p class="sm-empty" style="color:#DC2626">Could not load products: ' + err + '</p>';
+      var msg = emptyHTML(
+        "Could not load listings",
+        err,
+        "marketplace.html",
+        "Try marketplace"
+      );
+      if (rail) rail.innerHTML = msg;
       if (grid) grid.innerHTML = "";
       return;
     }
@@ -49,12 +65,22 @@
     if (rail) {
       rail.innerHTML = featList.length
         ? featList.map(card).join("")
-        : '<p class="sm-empty">No products yet. When sellers publish, items appear here.</p>';
+        : emptyHTML(
+            "No campus listings yet",
+            "Be the first approved student seller to post a textbook, gadget or service.",
+            "seller/apply.html",
+            "Become a seller"
+          );
     }
     if (grid) {
       grid.innerHTML = latest.products.length
         ? latest.products.map(card).join("")
-        : '<p class="sm-empty">No listings yet.</p>';
+        : emptyHTML(
+            "Nothing live right now",
+            "When sellers publish, items appear here. Check back soon or list your own.",
+            "sell.html",
+            "Sell an item"
+          );
     }
   }
 
